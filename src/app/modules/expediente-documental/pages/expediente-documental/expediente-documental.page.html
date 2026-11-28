@@ -64,7 +64,8 @@
               </div>
               <dl>
                 <div><dt>Calidad jurídica</dt><dd>{{ item.calidadDescripcion }}</dd></div>
-                <div><dt>Vigencia</dt><dd>{{ formatDate(item.fechaInicio) }}</dd></div>
+                <div><dt>Vigente desde</dt><dd>{{ formatValidityDate(item.fechaInicio) }}</dd></div>
+                <div><dt>Vigente hasta</dt><dd>{{ formatValidityDate(item.fechaFin, 'Sin fecha de término') }}</dd></div>
                 <div><dt>Soportes</dt><dd>{{ item.soportes }}</dd></div>
               </dl>
               @if (['PENDIENTE', 'VIGENTE', 'SUSPENDIDA'].includes(item.estatus)) {

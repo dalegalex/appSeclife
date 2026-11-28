@@ -36,6 +36,10 @@ export class ExpedienteDocumentalService {
     return this.json('GET', `${this.baseUrl}/preparacion`);
   }
 
+  procesarAutomaticas(): Observable<SpResponse<{habilitado: boolean; creadas: number; pendientes?: {version: number; mensaje: string}[]}>> {
+    return this.json('POST', `${this.baseUrl}/preparacion/procesar-automaticas`, {});
+  }
+
   representaciones(idmatricula?: number): Observable<SpResponse<RepresentacionFamiliar[]>> {
     const url = idmatricula ? `${this.baseUrl}/representaciones?idmatricula=${idmatricula}` : `${this.baseUrl}/representaciones`;
     return this.json<SpResponse<RepresentacionFamiliar[]>>('GET', url);

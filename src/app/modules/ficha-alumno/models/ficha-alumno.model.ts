@@ -1,4 +1,4 @@
-export interface SpResponse<T> {
+﻿export interface SpResponse<T> {
   result: T | null;
   message: string | null;
   codeNumber: number;
@@ -199,6 +199,7 @@ export interface FichaAlumnoAutorizacion {
 }
 
 export interface FichaAlumnoDetalle {
+  fuenteMedicaUnica?: boolean;
   alumno: FichaAlumnoResumen | null;
   ficha: FichaAlumnoData | null;
   documentos: FichaAlumnoDocumento[];

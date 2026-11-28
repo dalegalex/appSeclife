@@ -135,8 +135,20 @@ export class ExpedienteDocumentalPage implements OnInit {
   }
 
   async load(event?: { target?: { complete?: () => void } }): Promise<void> {
+    if (this.loading) { event?.target?.complete?.(); return; }
     this.loading = true;
     try {
+      try {
+        const pilot = await firstValueFrom(this.service.preparacionCatalogo());
+        if (pilot.result?.asignacionAutomatica === true) {
+          const processed = await firstValueFrom(this.service.procesarAutomaticas());
+          if (processed.codeNumber !== 200 || processed.result?.pendientes?.length)
+            await this.toast('Algunos documentos requieren otra revision. Consulta Antes de firmar.', 'warning');
+        }
+      } catch {
+        // Un fallo del piloto nunca oculta los documentos que ya estaban asignados.
+        await this.toast('No se pudo completar la revision automatica. Puedes actualizar el expediente para reintentar.', 'warning');
+      }
       const [context, representations, documents] = await Promise.all([
         firstValueFrom(this.service.contexto()),
         firstValueFrom(this.service.representaciones()),
@@ -558,6 +570,21 @@ export class ExpedienteDocumentalPage implements OnInit {
 
   statusLabel(status: string): string {
     return status === 'NO_REQUERIDA_POR_CUMPLIMIENTO' ? 'CUMPLIDA POR OTRO FIRMANTE' : status.replaceAll('_', ' ');
+  }
+
+  formatValidityDate(value?: string | null, emptyLabel = 'Sin fecha registrada'): string {
+    if (!value?.trim()) return emptyLabel;
+    // SQL date is a calendar date, not an instant to convert to the device timezone.
+    const parts = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(value.trim());
+    if (!parts) return 'Fecha no válida';
+    const year = Number(parts[1]);
+    const month = Number(parts[2]);
+    const day = Number(parts[3]);
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (year < 1 || month < 1 || month > 12 || day < 1 || day > days[month - 1]) return 'Fecha no válida';
+    const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    return `${parts[3]}/${months[month - 1]}/${parts[1]}`;
   }
 
   formatDate(value?: string | null): string {

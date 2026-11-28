@@ -51,6 +51,9 @@ export class BitacoraAccesoPadrePage implements OnInit {
     }
 
     this.loadingAlumnos = true;
+    this.alumnos = [];
+    this.selectedIdmatricula = null;
+    this.bitacora = null;
     this.redFamiliarService.consultarMiRed(this.idorg).subscribe({
       next: (rows) => {
         this.alumnos = this.buildAlumnoOptions(rows);
@@ -69,6 +72,7 @@ export class BitacoraAccesoPadrePage implements OnInit {
   }
 
   consultar(): void {
+    this.bitacora = null;
     if (!this.idorg || !this.selectedIdmatricula) {
       void this.showToast('Selecciona un alumno para consultar.');
       return;
@@ -148,6 +152,9 @@ export class BitacoraAccesoPadrePage implements OnInit {
     const map = new Map<number, BitacoraAlumnoOption>();
 
     for (const row of rows) {
+      if (row.tipoRelacion !== 'FAMILIA_NUCLEO') {
+        continue;
+      }
       if (!row.idmatricula || !row.alumno || map.has(row.idmatricula)) {
         continue;
       }

@@ -1,4 +1,4 @@
-<ion-header [translucent]="true">
+﻿<ion-header [translucent]="true">
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-menu-button></ion-menu-button>
@@ -60,6 +60,7 @@
       }
     </ion-segment>
 
+    @if (detalle.fuenteMedicaUnica) {<p class="ion-padding-horizontal">La información médica se consulta y actualiza en el menú Ficha Médica.</p>}
     <form [formGroup]="fichaForm" class="ficha-form">
       @if (activeTab === 'inscripcion') {
         <section class="form-section">
@@ -192,7 +193,7 @@
         </section>
       }
 
-      @if (activeTab === 'medica') {
+      @if (activeTab === 'medica' && !detalle.fuenteMedicaUnica) {
         <section class="form-section">
           <ion-list lines="full">
             <ion-item>

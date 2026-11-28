@@ -28,7 +28,7 @@
             @for (item of report.documentos; track item.version + ':' + item.idmatricula) {
               <article>
                 <h2>{{ item.documento }}</h2>
-                <p>Asignación: {{ item.modoAsignacion === 'AUTOMATICO' ? 'Automática (aún no activada)' : 'Manual por el Colegio' }}</p>
+                <p>Asignación: {{ item.modoAsignacion === 'AUTOMATICO' ? (item.asignacionAutomatica ? 'Automática' : 'Automática (aún no activada)') : 'Manual por el Colegio' }}</p>
                 <p class="notice" [class.waiting]="item.estado === 'PENDIENTE_ASIGNACION' || item.estado === 'AUTOMATICO_NO_ACTIVO'" role="status">{{ item.mensajeAsignacion }}</p>
                 <p class="status" [class.incomplete]="item.estado === 'FALTAN_DATOS' || item.estado === 'NO_VERIFICADO'">{{ label(item.estado) }}</p>
                 <p class="students">{{ item.alumnos.join(' · ') }}</p>

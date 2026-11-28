@@ -1,4 +1,4 @@
-﻿import { FileOpener } from '@capawesome-team/capacitor-file-opener';
+import { FileOpener } from '@capawesome-team/capacitor-file-opener';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Component, OnInit, inject, signal, LOCALE_ID, DestroyRef } from '@angular/core';
 import { DatePipe, registerLocaleData } from '@angular/common';
@@ -14,7 +14,7 @@ import { Capacitor } from '@capacitor/core';
 import { environment } from '../../../environments/environment';
 interface Envelope<T>{result:T;message:string;codeNumber:number;}
 interface Alumno{idmatricula:number;matricula:string;nombre:string;nombreCorto?:string;}
-interface Ficha{referencia:Record<string,string|null>;adicionales:Record<string,string|boolean|number|string[]|null>;grupoSanguineo:string|null;revision:string;
+interface Ficha{fuenteMedicaUnica?:boolean;referencia:Record<string,string|null>;adicionales:Record<string,string|boolean|number|string[]|null>;grupoSanguineo:string|null;revision:string;
  bloques:Record<string,boolean>;aviso:string;privacidad:string;zonaHoraria:string;puedeCrear:boolean;puedeEditar:boolean;puedeComunicar:boolean;
  autorizacion:{estado:string;referencia?:string};legacy:Record<string,string>;declaracion?:{fecha_declaracion?:string};}
 interface Incidente{id:number;fechaIncidente:string;sintomas:string;acciones:string;resultado:string;profesional:string;comunicado?:string;
@@ -43,7 +43,7 @@ interface Adjunto{id:number;tipo:string;nombre:string;contentType?:string;}
 <ion-segment-button value="receta"><ion-label>RECETA EXT.</ion-label></ion-segment-button>
 </ion-segment>
 @if(activeTab()==='info'){
-@if(f.declaracion?.fecha_declaracion){<p class="reference">Última actualización: {{f.declaracion?.fecha_declaracion | date:'medium'}}</p>}
+@if(f.declaracion?.fecha_declaracion){<p class="reference">Última declaración del familiar: {{f.declaracion?.fecha_declaracion | date:'medium'}}</p>}
 <p class="warning">{{authorizationLabel(f.autorizacion.estado)}} @if(f.autorizacion.referencia){— {{f.autorizacion.referencia}}}</p>
 @if(family){@if(f.aviso){<p>{{f.aviso}}</p>}@if(f.privacidad){<p>{{f.privacidad}}</p>}}
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -256,7 +256,7 @@ export class FichaMedicaPage implements OnInit {
  private readonly base=`${Capacitor.isNativePlatform()?environment.androidApiUrl:environment.apiUrl}/ficha-medica/familiar`;private generation=0;private searchGeneration=0;private effectiveSearch='';private incidentRequest=crypto.randomUUID();
  readonly diseases=[{"code": "RESPIRATORIAS", "label": "Asma o problemas respiratorios / rinitis alérgica"}, {"code": "MIGRANA", "label": "Migraña o dolores de cabeza frecuentes"}, {"code": "DIABETES", "label": "Diabetes Mellitus"}, {"code": "CARDIOVASCULARES", "label": "Problemas cardiovasculares"}, {"code": "SINCOPE", "label": "Síncope (desmayo)"}, {"code": "CONVULSIONES", "label": "Convulsiones o epilepsia diagnosticada"}, {"code": "OTITIS", "label": "Infecciones recurrentes de oído"}, {"code": "DEPRESION", "label": "Depresión"}, {"code": "ANSIEDAD", "label": "Ansiedad"}, {"code": "TDAH", "label": "TDAH"}, {"code": "OTRA", "label": "Otra (especificar)"}];
  readonly sections=[
- {title:'Alergia y enfermedades',hint:'Información proporcionada por el familiar para referencia del Colegio.',block:'',keys:['alergias','anafilaxia','fechaAnafilaxia','padecimientos','otroPadecimiento','tratamientoActual','restriccionMedicamentos','medicamentosAutorizados','umbralDolor']},
+ {title:'Alergia y enfermedades',hint:'Información de referencia compartida con el Colegio.',block:'',keys:['alergias','anafilaxia','fechaAnafilaxia','padecimientos','otroPadecimiento','tratamientoActual','restriccionMedicamentos','medicamentosAutorizados','umbralDolor']},
  {title:'Peso y estatura informados por la familia',hint:'Datos de referencia; no sustituyen las mediciones del médico.',block:'',keys:['estaturaFamiliarCm','pesoFamiliarKg']},
  {title:'Actividades escolares',hint:'Limitaciones indicadas por un profesional, si las hay.',block:'',keys:['participaActividades','restriccionActividades']},
  {title:'Contactos de emergencia',hint:'Personas a quienes el Colegio puede llamar si es necesario.',block:'',keys:['contacto1Nombre','contacto1Parentesco','contacto1Telefono','contacto2Nombre','contacto2Parentesco','contacto2Telefono']},
@@ -267,7 +267,7 @@ export class FichaMedicaPage implements OnInit {
  sectionFields(keys:string[]){return keys.map(key=>this.fields.find(f=>f.key===key)!).filter(Boolean);}
  isPhone(key:string){return key.toLowerCase().includes('telefono');}
  isShortField(key:string){return this.isPhone(key)||key.startsWith('contacto')||['medico_familiar','hospital_preferente','seguro_medico','poliza_seguro'].includes(key);}
- private bloodGroup(f:Ficha){const value=f.grupoSanguineo??f.legacy?.['tipoSangreFicha']??f.legacy?.['tipoSangreCredencial'];const normalized=String(value??'').trim().toUpperCase().replace(/\s/g,'');return this.groups.includes(normalized)?normalized:f.declaracion?.fecha_declaracion?'NO_INFORMADO':'';}
+ private bloodGroup(f:Ficha){if(f.fuenteMedicaUnica || f.declaracion?.fecha_declaracion){return this.groups.includes(f.grupoSanguineo??'')?f.grupoSanguineo!:f.declaracion?.fecha_declaracion?'NO_INFORMADO':'';}const value=f.grupoSanguineo??f.legacy?.['tipoSangreFicha']??f.legacy?.['tipoSangreCredencial'];const normalized=String(value??'').trim().toUpperCase().replace(/\s/g,'');return this.groups.includes(normalized)?normalized:f.declaracion?.fecha_declaracion?'NO_INFORMADO':'';}
  private normalizeFicha(f:Ficha|null):Ficha{if(!f)throw new Error('No fue posible cargar la ficha. Intenta nuevamente.');return {...f,referencia:f.referencia??{},adicionales:f.adicionales??{},bloques:f.bloques??{},legacy:f.legacy??{},autorizacion:f.autorizacion??{estado:'NO_ACREDITADA'}};}
  private normalizeIncidents(rows:Incidente[]|null):Incidente[]{return (Array.isArray(rows)?rows:[]).map(i=>({...i,aclaraciones:i.aclaraciones??[],contactos:i.contactos??[],autorizacion:i.autorizacion??{estado:'NO_ACREDITADA'}}));}
 
@@ -297,9 +297,9 @@ void this.loadParentescos();void this.search();
  try{const rows=await this.get<Alumno[]>(`${this.base}/alumnos?${p.toString()}`);if(generation!==this.searchGeneration)return;this.alumnos.update(old=>topi?[...old,...rows]:rows);this.more.set(rows.length===15);}catch(e){if(generation===this.searchGeneration)this.fail(e);}finally{if(generation===this.searchGeneration)this.loading.set(false);}}
  async select(a:Alumno){if(this.busy())return;this.activeTab.set('info');this.validationAttempted.set(false);this.error.set('');this.selected.set(a);this.ficha.set(null);this.incidentes.set([]);this.adjuntos.set([]);this.closeImage();this.editIncident.set(null);this.incidentRequest=crypto.randomUUID();this.incidentForm.reset({resultado:'SUPERVISION'});this.notice.set('');await this.refresh();}
  private async refresh(){const generation=++this.generation;this.loading.set(true);try{const [rawFicha,rawItems,images]=await Promise.all([this.get<Ficha>(this.url('ficha')),this.get<Incidente[]>(this.url('incidentes')),this.get<Adjunto[]>(this.url('adjuntos'))]);if(generation!==this.generation)return;const f=this.normalizeFicha(rawFicha);const items=this.normalizeIncidents(rawItems);this.ficha.set(f);this.incidentes.set(items);this.moreIncidents.set(items.length===15);this.adjuntos.set(images??[]);const values:Record<string,string|null>={grupoSanguineo:this.bloodGroup(f)};for(const field of this.fields){const value=(field.extra?f.adicionales:f.referencia)[field.key];values[field.key]=value==null?'':String(value);}if(!f.declaracion?.fecha_declaracion){
-values['contacto1Nombre'] ||= f.legacy['contactoEmergencia'] ?? '';
-values['contacto1Telefono'] ||= f.legacy['telefonoEmergencia'] ?? '';
-values['alergias'] ||= f.legacy['alergiasCredencial'] ?? '';
+if (!Object.prototype.hasOwnProperty.call(f.adicionales,'contacto1Nombre')) values['contacto1Nombre'] ||= f.legacy['contactoEmergencia'] ?? '';
+if (!Object.prototype.hasOwnProperty.call(f.adicionales,'contacto1Telefono')) values['contacto1Telefono'] ||= f.legacy['telefonoEmergencia'] ?? '';
+if (f.referencia['alergias'] == null) values['alergias'] ||= f.legacy['alergiasCredencial'] ?? '';
 }this.form.reset(values);const diseases=f.adicionales['padecimientos'];this.selectedDiseases.set(Array.isArray(diseases)?diseases.filter(code=>this.diseases.some(d=>d.code===code)):[]);this.syncOtherDisease();if(this.family&&f.puedeEditar)this.form.enable();else this.form.disable();this.syncDependentFields();}catch(e){if(generation===this.generation)this.fail(e);}finally{if(generation===this.generation)this.loading.set(false);}}
  async loadIncidents(append=false){const generation=this.generation;try{const rows=await this.get<Incidente[]>(this.url('incidentes')+`?topi=${append?this.incidentes().length:0}`);if(generation!==this.generation)return;this.incidentes.update(old=>append?[...old,...rows]:rows);this.moreIncidents.set(rows.length===15);}catch(e){this.fail(e);}}
  async save(){if(!this.family||this.busy()||this.loading()||!this.ficha()?.puedeEditar)return;
@@ -340,3 +340,5 @@ await this.post('guardar',{revision:this.ficha()!.revision,grupoSanguineo:raw['g
  private async run(action:()=>Promise<void>){if(this.busy())return;this.busy.set(true);this.error.set('');this.notice.set('');try{await action();}catch(e){this.fail(e);}finally{this.busy.set(false);}}
  private fail(error:unknown){const e=error as {error?:{message?:string};message?:string};this.error.set(e.error?.message??e.message??'No fue posible completar la operación.');}
 }
+
+

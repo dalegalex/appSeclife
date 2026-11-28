@@ -71,6 +71,7 @@ export class ExpedientePreparacionComponent implements OnInit, OnDestroy {
   label(state: string): string {
     return ({ FALTAN_DATOS: 'Faltan datos', PENDIENTE_COLEGIO: 'Pendiente del Colegio',
       PENDIENTE_ASIGNACION: 'Pendiente de asignación por el Colegio',
-      YA_ASIGNADO: 'Ya asignado', NO_VERIFICADO: 'Consulta incompleta', AUTOMATICO_NO_ACTIVO: 'Automatico aun no activado' } as Record<string, string>)[state] ?? 'Por revisar';
+      YA_ASIGNADO: 'Ya asignado', NO_VERIFICADO: 'Consulta incompleta', AUTOMATICO_NO_ACTIVO: 'Automatico aun no activado',
+      AUTOMATICO_LISTO: 'Listo para asignacion automatica al actualizar el expediente' } as Record<string, string>)[state] ?? 'Por revisar';
   }
 }

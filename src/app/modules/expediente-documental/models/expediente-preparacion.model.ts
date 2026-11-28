@@ -1,5 +1,6 @@
 export interface PreparacionCatalogo {
   habilitado: boolean;
+  asignacionAutomatica?: boolean;
   contextoResuelto: boolean;
   mensajeContexto?: string;
   idfamilia?: number;
@@ -21,17 +22,17 @@ export interface PreparacionDocumento {
   idmatricula: number;
   documento: string;
   alumnos: string[];
-  estado: 'FALTAN_DATOS' | 'PENDIENTE_COLEGIO' | 'PENDIENTE_ASIGNACION' | 'YA_ASIGNADO' | 'NO_VERIFICADO' | 'AUTOMATICO_NO_ACTIVO';
+  estado: 'FALTAN_DATOS' | 'PENDIENTE_COLEGIO' | 'PENDIENTE_ASIGNACION' | 'YA_ASIGNADO' | 'NO_VERIFICADO' | 'AUTOMATICO_NO_ACTIVO' | 'AUTOMATICO_LISTO';
   asignacionesRegistradas?: number[];
   modoAsignacion: 'MANUAL' | 'AUTOMATICO';
-  asignacionAutomatica: false;
+  asignacionAutomatica: boolean;
   mensajeAsignacion: string;
   pendientes: PreparacionPendiente[];
 }
 export interface PreparacionResultado extends PreparacionCatalogo {
   idfamilia: number;
   idciclo: number;
-  asignacionAutomatica: false;
+  asignacionAutomatica: boolean;
   consultadoUtc: string;
   documentos: PreparacionDocumento[];
 }

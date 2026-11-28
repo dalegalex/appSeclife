@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { FileOpener } from '@capawesome-team/capacitor-file-opener';
 import { Capacitor } from '@capacitor/core';
@@ -24,7 +24,7 @@ type AlumnoFichaTab = 'inscripcion' | 'contacto' | 'medica' | 'academica' | 'doc
   standalone: false,
 })
 export class MisAlumnosFichaPage implements OnInit {
-  readonly tabs: Array<{ value: AlumnoFichaTab; label: string }> = [
+  private readonly allTabs: Array<{ value: AlumnoFichaTab; label: string }> = [
     { value: 'inscripcion', label: 'Inscripcion' },
     { value: 'contacto', label: 'Contacto' },
     { value: 'medica', label: 'Medica' },
@@ -33,6 +33,8 @@ export class MisAlumnosFichaPage implements OnInit {
     { value: 'autorizaciones', label: 'Autorizaciones' },
     { value: 'servicios', label: 'Servicios' },
   ];
+
+  get tabs() { return this.allTabs.filter(tab => tab.value !== 'medica' || !this.detalle?.fuenteMedicaUnica); }
 
   activeTab: AlumnoFichaTab = 'inscripcion';
   alumnos: FichaAlumnoResumen[] = [];
@@ -93,7 +95,7 @@ export class MisAlumnosFichaPage implements OnInit {
   }
 
   get puedeGuardar(): boolean {
-    return this.activeTab === 'contacto' || this.activeTab === 'medica';
+    return this.activeTab === 'contacto' || (this.activeTab === 'medica' && !this.detalle?.fuenteMedicaUnica);
   }
 
   cargarAlumnos(event?: { target?: { complete?: () => void } }): void {
@@ -148,7 +150,10 @@ export class MisAlumnosFichaPage implements OnInit {
   async guardar(): Promise<void> {
     if (!this.selectedIdmatricula || !this.puedeGuardar) return;
 
-    const payload = this.uppercasePayload(this.fichaForm.getRawValue());
+    const payload: Record<string, unknown> = this.uppercasePayload(this.fichaForm.getRawValue());
+    if (this.detalle?.fuenteMedicaUnica) {
+      for (const key of ["tipoSangre", "alergias", "enfermedadesCronicas", "medicamentosPermanentes", "discapacidad", "necesidadEspecial", "medicoFamiliar", "telefonoMedico", "hospitalPreferente", "seguroMedico", "polizaSeguro", "observacionesEnfermeria"]) delete payload[key];
+    }
     if (this.activeTab === 'contacto' && this.domicilioFamiliarActivo) {
       await this.confirmarDomicilioFamiliar(payload);
       return;
