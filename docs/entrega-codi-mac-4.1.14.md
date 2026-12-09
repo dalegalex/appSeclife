@@ -85,3 +85,53 @@ boletas coincide con PSeclife. Advertencias SCSS/CommonJS no bloqueantes.
   archivo de desofuscacion (minifyEnabled=false) y simbolos nativos de depuracion.
 - No hubo reduccion de dispositivos compatibles respecto de la version previa.
 - Commit de codigo/paquete: 33c878a. El cierre documental puede tener un commit posterior.
+
+## Correccion de instalacion limpia - 2026-12-09
+
+El commit 9d7069c fallo en Windows con caché vacia: primero EINTEGRITY para
+typed-array-length y despues E404 para path-parse y available-typed-arrays.
+No era un problema exclusivo de Mac.
+
+La comparacion con npm revelo versiones/rangos 1.0.8 mezclados con hashes y
+metadatos oficiales de 1.0.7. Se restauraron path-parse, available-typed-arrays
+y typed-array-length a 1.0.7, coincidente con los paquetes ya instalados en
+Windows cuando se genero el AAB. Se corrigieron los rangos afectados de sus
+consumidores contra sus metadatos oficiales. La primera propuesta de cambiar
+solo el hash de typed-array-length quedo descartada por esa inconsistencia.
+
+Alcance: 16 lineas del lockfile, sin cambios de package.json ni actualizacion
+general de dependencias. No se deshabilito la verificacion de integridad.
+
+Validacion: Windows, Node 24.14.0, npm 11.9.0, copia aislada sin node_modules
+y cache nueva. `npm ci --cache <directorio-nuevo> --no-audit --no-fund` termino
+con codigo 0: 1317 paquetes instalados. El SHA256 del lockfile no cambio durante
+la instalacion. Las advertencias de obsolescencia no se corrigieron en este corte;
+esta prueba no sustituye una auditoria de vulnerabilidades.
+
+`npm run build` tambien termino con codigo 0 en esa copia recien instalada,
+sin requerir un checkout de PSeclife, usando el renderer versionado de boletas.
+No se genero ni sustituyo un nuevo AAB y no se modifico Play Console.
+
+### Reintento en Mac
+
+No editar el lockfile manualmente en Mac ni ejecutar npm update o npm audit fix.
+Guardar cualquier cambio propio antes del pull; si existen conflictos, conciliar.
+
+```bash
+git status --short
+git fetch origin
+git switch codex/appseclife-4.1.14-publicacion
+git pull --ff-only
+git log -1 --oneline
+node --version
+npm --version
+npm ci --cache "$(mktemp -d)" --no-audit --no-fund
+npm run build
+npx cap sync ios
+npx cap open ios
+```
+
+`.node-version` conserva 22.22.2; la prueba Windows se realizo con Node 24.14.0.
+Registrar Node/npm y resultado exactos en Mac; no cambiar el runtime global
+ni versiones del proyecto para ocultar un fallo. Conservar iOS 4.1.14 (1),
+salvo que ese build ya se haya subido a App Store Connect.
