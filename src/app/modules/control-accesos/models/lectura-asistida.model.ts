@@ -146,7 +146,18 @@ export interface LecturaAsistidaAuto {
   sitactivo?: boolean | null;
 }
 
+export interface LecturaAvisoFamiliar {
+  idaviso: number;
+  idmatricula: number;
+  fecha: string;
+  nota: string;
+  estatus: 'ENVIADO' | 'LEIDO';
+  version: number;
+  registradoPor: string;
+}
+
 export interface LecturaAsistidaAlumno {
+  avisosFamiliares?: LecturaAvisoFamiliar[];
   entregadoA?: string | null;
   brigada?: {
     idbrigada: number;

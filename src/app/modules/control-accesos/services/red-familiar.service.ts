@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { BrigadaSemanalConsulta } from '../models/brigada-semanal.model';
+import { AvisoSalidaRequest, AvisosSalidaConsulta } from '../models/aviso-salida.model';
 import {
   AplicarCodigoCompartirRequest,
   CredencialFamiliar,
@@ -34,6 +35,21 @@ export class RedFamiliarService {
   private readonly baseUrl = `${this.apiUrl}/control-accesos`;
 
   constructor(private readonly http: HttpClient) {}
+
+  consultarAvisosSalida(idfamilia: number, desde?: string, hasta?: string, offset = 0): Observable<AvisosSalidaConsulta> {
+    let params = new HttpParams().set('offset', offset);
+    if (desde) params = params.set('desde', desde);
+    if (hasta) params = params.set('hasta', hasta);
+    return this.http.get<AvisosSalidaConsulta>(`${this.baseUrl}/familias/${idfamilia}/avisos-salida`, { params });
+  }
+  guardarAvisoSalida(idfamilia: number, request: AvisoSalidaRequest, idaviso?: number): Observable<AvisosSalidaConsulta> {
+    const url = `${this.baseUrl}/familias/${idfamilia}/avisos-salida`;
+    return idaviso ? this.http.put<AvisosSalidaConsulta>(`${url}/${idaviso}`, request)
+      : this.http.post<AvisosSalidaConsulta>(url, request);
+  }
+  cancelarAvisoSalida(idfamilia: number, idaviso: number, version: number): Observable<AvisosSalidaConsulta> {
+    return this.http.post<AvisosSalidaConsulta>(`${this.baseUrl}/familias/${idfamilia}/avisos-salida/${idaviso}/cancelar`, { version });
+  }
 
   consultarBrigadasSemanales(idfamilia: number, idmatricula?: number): Observable<BrigadaSemanalConsulta> {
     const alumno = idmatricula === undefined ? '' : `/alumnos/${idmatricula}`;

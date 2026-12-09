@@ -1,0 +1,4 @@
+{
+ "extends":"./tsconfig.spec.json",
+ "include":["src/app/modules/control-accesos/pages/lectura-asistida/*.spec.ts","src/**/*.d.ts"]
+}

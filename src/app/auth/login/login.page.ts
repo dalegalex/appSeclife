@@ -10,6 +10,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { RegistrationCodePreview } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { DocumentaryNotificationIntentService } from '../../modules/notificaciones-push/services/documentary-notification-intent.service';
 
 declare global {
   interface Window {
@@ -90,12 +91,18 @@ export class LoginPage implements AfterViewInit {
     private readonly authService: AuthService,
     private readonly router: Router,
     private readonly zone: NgZone,
-    private readonly alertController: AlertController
+    private readonly alertController: AlertController,
+    private readonly documentaryIntent: DocumentaryNotificationIntentService
   ) {}
+
+  private async continueAfterLogin(): Promise<void> {
+    try { await this.documentaryIntent.afterLogin(); }
+    catch { await this.router.navigateByUrl('/home', { replaceUrl: true }); }
+  }
 
   ngAfterViewInit(): void {
     if (this.authService.isAuthenticated()) {
-      this.router.navigateByUrl('/home', { replaceUrl: true });
+      void this.continueAfterLogin();
       return;
     }
 
@@ -108,7 +115,7 @@ export class LoginPage implements AfterViewInit {
     this.clearError();
     try {
       await this.authService.loginWithBiometric();
-      await this.router.navigateByUrl('/home', { replaceUrl: true });
+      await this.continueAfterLogin();
     } catch (error) {
       const code = Number((error as { code?: number | string })?.code);
       if (code === BiometricAuthError.USER_CANCEL || code === BiometricAuthError.USER_FALLBACK) {
@@ -201,7 +208,7 @@ export class LoginPage implements AfterViewInit {
       const authenticated = await this.authenticateWithGoogleToken(idToken);
 
       if (authenticated) {
-        this.router.navigateByUrl('/home', { replaceUrl: true });
+        await this.continueAfterLogin();
       }
     } catch (error) {
       const code = (error as { code?: string })?.code;
@@ -310,7 +317,7 @@ export class LoginPage implements AfterViewInit {
     authRequest.subscribe({
       next: () => {
         this.loading = false;
-        this.router.navigateByUrl('/home', { replaceUrl: true });
+        void this.continueAfterLogin();
       },
       error: (error) => {
         this.loading = false;
@@ -515,7 +522,7 @@ export class LoginPage implements AfterViewInit {
       next: async () => {
         this.loading = false;
         await this.offerBiometricActivation();
-        await this.router.navigateByUrl('/home', { replaceUrl: true });
+        await this.continueAfterLogin();
       },
       error: (error) => {
         this.loading = false;

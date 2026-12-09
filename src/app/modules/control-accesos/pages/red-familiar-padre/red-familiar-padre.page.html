@@ -151,6 +151,11 @@
             <h2>{{ alumnos.length }} registros</h2>
           </div>
           <div class="heading-actions">
+            @if (puedeAdministrarRed) {
+              <ion-button size="small" fill="outline" (click)="abrirAvisosSalida()" [disabled]="!idfamilia">
+                <ion-icon slot="start" name="chatbubble-outline"></ion-icon>Aviso de salida
+              </ion-button>
+            }
             <ion-button *ngIf="puedeAgregarAlumno" size="small" fill="solid" (click)="toggleAlumnoForm()" [disabled]="!idfamilia">
               <ion-icon slot="start" [name]="showAlumnoForm ? 'close-outline' : 'add-outline'"></ion-icon>
               Alumno
@@ -251,6 +256,7 @@
               min="1"
               label="Usos disponibles"
               labelPlacement="stacked"
+              [readonly]="codigoForm().modo === 'PROVISIONAL'"
               [value]="codigoForm().maxUsos"
               (ionInput)="actualizarCodigoUsos($event.detail.value)"
             ></ion-input>

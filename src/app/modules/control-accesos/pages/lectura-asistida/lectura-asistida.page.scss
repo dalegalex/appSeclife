@@ -291,3 +291,16 @@ ion-footer ion-toolbar {
   object-fit: contain;
   background: #f4f5f6;
 }
+.family-departure-notice {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-left: 4px solid #b97700;
+  background: #fff8df;
+  color: #352a12;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.family-departure-notice strong { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.family-departure-notice ion-icon { flex: 0 0 18px; }
+.family-departure-notice .family-departure-text { white-space: pre-wrap; color: #352a12; margin: 8px 0; }
+.family-departure-notice .family-departure-meta { white-space: normal; color: #554b36; font-size: 12px; }

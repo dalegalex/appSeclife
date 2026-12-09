@@ -29,6 +29,32 @@ describe('Red Familiar credential actions', () => {
     page.rows = [{ idfamilia: 1, miembros: [{ idfamiliamiembro: 1, idusrbt: 11, familiar: 'Master', esMaster: true, sitactivo: true, idtag: 11, idsittag: 3, sitbloqueo: false }, miembro] }];
     toast = spyOn<any>(page, 'showToast').and.resolveTo();
   });
+  it('fixes provisional uses at one and keeps permanent uses editable', () => {
+    page.codigoForm.set({modo:'PERMANENTE',vigenciaFin:'2099-01-01',maxUsos:5,comentarios:''});
+    page.cambiarModoCompartir('PROVISIONAL');
+    expect(page.codigoForm().maxUsos).toBe(1);
+    page.actualizarCodigoUsos(8);
+    expect(page.codigoForm().maxUsos).toBe(1);
+    page.cambiarModoCompartir('PERMANENTE');
+    page.actualizarCodigoUsos(8);
+    expect(page.codigoForm().maxUsos).toBe(8);
+  });
+  it('sends one use for provisional students even with stale form data', () => {
+    api.generarCodigoCompartir=jasmine.createSpy().and.returnValue(new Subject());
+    page.selectedAlumnos.add(1);
+    for (const modo of ['PROVISIONAL','PERMANENTE'] as const) {
+      page.codigoForm.set({modo,vigenciaFin:'2099-01-01',maxUsos:7,comentarios:''});
+      page.generarCodigo();
+      expect(api.generarCodigoCompartir.calls.mostRecent().args[0].maxUsos).toBe(modo==='PROVISIONAL'?1:7);
+    }
+  });
+  it('limits provisional family codes without limiting permanent family codes', () => {
+    api.generarCodigoCompartir=jasmine.createSpy().and.returnValue(new Subject());
+    for (const modo of ['PROVISIONAL','PERMANENTE'] as const) {
+      (page as any).generarCodigoFamiliar(miembro,modo,'2099-01-01',6);
+      expect(api.generarCodigoCompartir.calls.mostRecent().args[0].maxUsos).toBe(modo==='PROVISIONAL'?1:6);
+    }
+  });
   it('allows master and delegate to change phone and contact email while preserving TAG-protected fields', () => {
     for (const delegate of [false, true]) {
       const actor = page.rows[0].miembros![0];

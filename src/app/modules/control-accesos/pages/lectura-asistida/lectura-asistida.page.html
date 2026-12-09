@@ -226,6 +226,15 @@
               <span>{{ alumno.alumno }}</span>
             </h3>
             <p>{{ alumno.gradoGrupo || 'Sin grupo activo' }}</p>
+            @for (aviso of alumno.avisosFamiliares ?? []; track aviso.idaviso) {
+              <div class="family-departure-notice" role="note" aria-label="Aviso familiar de salida">
+                <strong><ion-icon name="chatbubble-ellipses-outline" aria-hidden="true"></ion-icon> Aviso familiar de salida</strong>
+                <p class="family-departure-text">{{ aviso.nota }}</p>
+                <p class="family-departure-meta">{{ aviso.fecha }} · Folio {{ aviso.idaviso }} · {{ aviso.estatus === 'LEIDO' ? 'Leido por el Colegio' : 'Enviado' }}</p>
+                <p class="family-departure-meta">{{ aviso.registradoPor }}</p>
+                <p class="family-departure-meta">Informativo; no modifica la autorizacion de recogida.</p>
+              </div>
+            }
             @if (alumno.brigada; as brigada) {
               <p>{{ brigada.etiqueta }} · Responsable: {{ brigada.familiaResponsable }}</p>
               @if (brigada.tipoRecogida === 'ALTERNATIVA') {

@@ -1,15 +1,16 @@
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { PushNotificationSchema, PushNotifications, Token } from '@capacitor/push-notifications';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, PluginListenerHandle } from '@capacitor/core';
 import { Device, DeviceInfo } from '@capacitor/device';
 import { ToastController } from '@ionic/angular';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { DRIVER_TRANSPORT_ENABLED } from '../../../core/platform/platform-capabilities';
 import { environment } from '../../../../environments/environment';
 import { setAppBadgeCount } from '../../../core/app-badge';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificacionesPushService } from './notificaciones-push.service';
+import { DocumentaryNotificationIntentService } from './documentary-notification-intent.service';
 
 const DEVICE_ID_KEY = 'seclife.mobile.push.deviceId';
 const DEFAULT_NOTIFICATION_ROUTE = '/home';
@@ -19,14 +20,53 @@ const DEFAULT_NOTIFICATION_ROUTE = '/home';
 })
 export class NotificacionesPushRegistrationService {
   private initialized = false;
+  private listenersReady?: Promise<void>;
+  private registrationEpoch = 0;
+  private readonly pushNotifications = PushNotifications;
   private readonly platform = Capacitor.getPlatform();
 
   constructor(
     private readonly authService: AuthService,
     private readonly notificacionesPushService: NotificacionesPushService,
     private readonly router: Router,
-    private readonly toastController: ToastController
+    private readonly toastController: ToastController,
+    private readonly documentaryIntent: DocumentaryNotificationIntentService
   ) {}
+
+  initializeListeners(): Promise<void> {
+    if (!Capacitor.isNativePlatform()) return Promise.resolve();
+    this.listenersReady ??= this.installListeners().catch(error => {
+      this.listenersReady = undefined;
+      throw error;
+    });
+    return this.listenersReady;
+  }
+
+  private async installListeners(): Promise<void> {
+    const handles: PluginListenerHandle[] = [];
+    try {
+      // Install taps before authentication, including a cold start from the system tray.
+      handles.push(await this.pushNotifications.addListener('pushNotificationActionPerformed', action => {
+        void this.openNotification(action.notification.data).catch(error => this.logPushError('pushNotificationActionPerformed', error));
+      }));
+      handles.push(await this.pushNotifications.addListener('registration', token => {
+        if (this.authService.isAuthenticated()) void this.registerToken(token).catch(error => this.logPushError('registration', error));
+      }));
+      handles.push(await this.pushNotifications.addListener('registrationError', error => this.logPushError('registrationError', error)));
+      handles.push(await this.pushNotifications.addListener('pushNotificationReceived', notification => {
+        if (!this.authService.isAuthenticated()) return;
+        const recipient = notification.data?.['idusrDestino'];
+        const org = notification.data?.['idorg'];
+        const user = this.authService.getCurrentUser();
+        if ((recipient && Number(recipient) !== Number(user?.idusrbt)) || (org && Number(org) !== Number(user?.idorg))) return;
+        void this.syncAppBadgeFromHistory();
+        void this.presentForegroundNotification(notification).catch(error => this.logPushError('pushNotificationReceived', error));
+      }));
+    } catch (error) {
+      await Promise.all(handles.map(handle => handle.remove()));
+      throw error;
+    }
+  }
 
   async registerCurrentDevice(): Promise<void> {
     if (this.initialized || !Capacitor.isNativePlatform() || !this.authService.isAuthenticated()) {
@@ -34,46 +74,30 @@ export class NotificacionesPushRegistrationService {
     }
 
     this.initialized = true;
+    const epoch = this.registrationEpoch;
+    const account = this.authService.getCurrentUser();
 
     try {
-      const permissionStatus = await PushNotifications.requestPermissions();
+      await this.initializeListeners();
+      const permissionStatus = await this.pushNotifications.requestPermissions();
 
-      if (permissionStatus.receive !== 'granted') {
+      if (permissionStatus.receive !== 'granted' || epoch !== this.registrationEpoch
+        || !this.authService.isAuthenticated() || account !== this.authService.getCurrentUser()) {
         this.initialized = false;
         return;
       }
 
-      await PushNotifications.addListener('registration', (token) => {
-        void this.registerToken(token).catch((error) => this.logPushError('registration', error));
-      });
-
-      await PushNotifications.addListener('registrationError', (error) => {
-        this.logPushError('registrationError', error);
-      });
-
-      await PushNotifications.addListener('pushNotificationReceived', (notification) => {
-        void this.syncAppBadgeFromHistory();
-        void this.presentForegroundNotification(notification).catch((error) =>
-          this.logPushError('pushNotificationReceived', error)
-        );
-      });
-
-      await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
-        void this.openNotification(action.notification.data).catch((error) =>
-          this.logPushError('pushNotificationActionPerformed', error)
-        );
-      });
-
-      await PushNotifications.register();
+      await this.pushNotifications.register();
       await this.syncAppBadgeFromHistory();
     } catch (error) {
       this.initialized = false;
-      await PushNotifications.removeAllListeners();
       this.logPushError('registerCurrentDevice', error);
     }
   }
 
   async unregisterCurrentDevice(): Promise<void> {
+    this.registrationEpoch++;
+    this.initialized = false;
     if (!Capacitor.isNativePlatform()) {
       return;
     }
@@ -82,14 +106,13 @@ export class NotificacionesPushRegistrationService {
 
     try {
       if (deviceId) {
-        await firstValueFrom(this.notificacionesPushService.bajaDispositivo(deviceId));
+        await firstValueFrom(this.notificacionesPushService.bajaDispositivo(deviceId).pipe(timeout(5000)));
       }
     } catch (error) {
       this.logPushError('unregisterCurrentDevice', error);
     } finally {
       await this.setAppBadgeCountSafely(0);
-      await PushNotifications.removeAllListeners();
-      this.initialized = false;
+      // Keep taps: previously delivered notifications may be opened after sign-out.
     }
   }
 
@@ -158,7 +181,8 @@ export class NotificacionesPushRegistrationService {
       }
     }
 
-    await this.openNotification({ ...data, idnotificacion });
+    const user = this.authService.getCurrentUser();
+    await this.openNotification({ ...data, idnotificacion, idusrDestino: user?.idusrbt, idorg: user?.idorg });
   }
 
   private async presentForegroundNotification(notification: PushNotificationSchema): Promise<void> {
@@ -186,6 +210,11 @@ export class NotificacionesPushRegistrationService {
   }
 
   private async openNotification(data?: Record<string, unknown>): Promise<void> {
+    if (await this.documentaryIntent.handle(data)) return;
+    if (!this.authService.isAuthenticated()) {
+      await this.router.navigateByUrl('/auth/login');
+      return;
+    }
     const notificationId = this.readPositiveNumber(data?.['idnotificacion']);
 
     if (notificationId) {
@@ -259,6 +288,7 @@ export class NotificacionesPushRegistrationService {
       '/ficha-personal',
       '/ficha-alumno',
       '/notificaciones',
+      '/expediente-documental',
       '/cuenta',
     ];
 

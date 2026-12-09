@@ -5,6 +5,7 @@ import { Share } from '@capacitor/share';
 import QRCode from 'qrcode';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { BrigadaSemanalModalComponent } from './brigada-semanal-modal.component';
+import { AvisosSalidaModalComponent } from './avisos-salida-modal.component';
 import { ActionSheetController, AlertController, ModalController, ToastController } from '@ionic/angular';
 import { FotoFamiliarModalComponent } from './foto-familiar-modal.component';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -38,6 +39,16 @@ type RedFamiliarTab = 'alumnos' | 'familiares' | 'autos';
   standalone: false,
 })
 export class RedFamiliarPadrePage implements OnInit, OnDestroy {
+  private abriendoAvisosSalida = false;
+  async abrirAvisosSalida(): Promise<void> {
+    if (!this.puedeAdministrarRed || !this.idfamilia || this.abriendoAvisosSalida) return;
+    this.abriendoAvisosSalida = true;
+    try {
+      const modal = await this.modalController.create({component: AvisosSalidaModalComponent,
+        componentProps: {idfamilia:this.idfamilia,alumnos:this.alumnosNucleoParaCodigo()}});
+      await modal.present();await modal.onDidDismiss();
+    } finally {this.abriendoAvisosSalida = false;}
+  }
   readonly brigadasVisibles = signal(false);
   readonly alumnosConBrigada = signal<ReadonlySet<number>>(new Set());
   private consultaBrigadas?: Subscription;
@@ -1040,7 +1051,7 @@ export class RedFamiliarPadrePage implements OnInit, OnDestroy {
       return;
     }
 
-    this.codigoForm.update((form) => ({ ...form, modo: value }));
+    this.codigoForm.update((form) => ({ ...form, modo: value, maxUsos: value === 'PROVISIONAL' ? 1 : form.maxUsos }));
     this.codigoGenerado = null;
   }
 
@@ -1049,7 +1060,7 @@ export class RedFamiliarPadrePage implements OnInit, OnDestroy {
   }
 
   actualizarCodigoUsos(value: string | number | null | undefined): void {
-    this.codigoForm.update((form) => ({ ...form, maxUsos: Math.max(1, Number(value) || 1) }));
+    this.codigoForm.update((form) => ({ ...form, maxUsos: form.modo === 'PROVISIONAL' ? 1 : Math.max(1, Number(value) || 1) }));
   }
 
   actualizarCodigoComentarios(value: string | null | undefined): void {
@@ -1198,7 +1209,7 @@ export class RedFamiliarPadrePage implements OnInit, OnDestroy {
       tipoCompartir: form.modo === 'PERMANENTE' ? 'FAMILIAR_EXISTENTE' : 'BRIGADA',
       fecha: form.modo === 'PROVISIONAL' ? form.vigenciaFin : null,
       vigenciaFin: this.endOfDayIso(form.vigenciaFin),
-      maxUsos: Math.max(1, Number(form.maxUsos) || 1),
+      maxUsos: form.modo === 'PROVISIONAL' ? 1 : Math.max(1, Number(form.maxUsos) || 1),
       comentarios: form.comentarios?.trim() || null,
       alumnos,
     }).subscribe({
@@ -1303,7 +1314,7 @@ export class RedFamiliarPadrePage implements OnInit, OnDestroy {
       tipoCompartir: modo === 'PERMANENTE' ? 'FAMILIAR_EXISTENTE' : 'INVITADO_EXTERNO',
       fecha: modo === 'PROVISIONAL' ? fecha : null,
       vigenciaFin: this.endOfDayIso(fecha),
-      maxUsos: Math.max(1, Number(maxUsosValue) || 1),
+      maxUsos: modo === 'PROVISIONAL' ? 1 : Math.max(1, Number(maxUsosValue) || 1),
       comentarios: `Codigo para compartir familiar ${miembro.familiar}.`,
     }).subscribe({
       next: async (codigo) => {

@@ -194,6 +194,7 @@ export class AppComponent {
     private readonly router: Router,
     private readonly notificacionesPushRegistrationService: NotificacionesPushRegistrationService
   ) {
+    void this.notificacionesPushRegistrationService.initializeListeners().catch(() => console.warn('[Push] No se pudieron inicializar las acciones.'));
     void this.sessionSecurity.initialize();
     this.appUpdate.initialize(() => this.transportOffline.hasPending());
     effect(() => {
@@ -309,11 +310,19 @@ export class AppComponent {
     window.open(this.privacyNoticeUrl, '_blank', 'noopener,noreferrer');
   }
 
-  signOut(): void {
-    void this.notificacionesPushRegistrationService.unregisterCurrentDevice();
-    this.sessionSecurity.reset();
-    this.authService.signOut();
-    this.router.navigateByUrl('/auth/login', { replaceUrl: true });
+  private signingOut = false;
+  async signOut(): Promise<void> {
+    if (this.signingOut) return;
+    this.signingOut = true;
+    try {
+      // Deregister with the owner's credentials before clearing the session.
+      await this.notificacionesPushRegistrationService.unregisterCurrentDevice();
+    } finally {
+      this.sessionSecurity.reset();
+      this.authService.signOut();
+      try { await this.router.navigateByUrl('/auth/login', { replaceUrl: true }); }
+      finally { this.signingOut = false; }
+    }
   }
 
   private isProfileAllowed(profileId: number | null, profiles: number[]): boolean {

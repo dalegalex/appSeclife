@@ -1,0 +1,30 @@
+<ion-header><ion-toolbar><ion-title>Avisos de salida</ion-title><ion-buttons slot="end"><ion-button (click)="cerrar()" [disabled]="busy()" aria-label="Cerrar"><ion-icon slot="icon-only" name="close-outline"></ion-icon></ion-button></ion-buttons></ion-toolbar></ion-header>
+<ion-content><main>
+ <header><h2>Avisos al Colegio</h2><ion-button size="small" (click)="nuevo()" [disabled]="busy() || !data() || !alumnos.length"><ion-icon slot="start" name="add-outline"></ion-icon>Nuevo aviso</ion-button></header>
+ <p class="meta">Este aviso no modifica las autorizaciones de recogida.</p>
+ @if(error()){<p class="error" role="alert">{{error()}}</p>}
+ @if(success()){<p role="status">{{success()}}</p>}
+ @if(formVisible()){
+ <form [formGroup]="form" (ngSubmit)="guardar()"><fieldset [disabled]="busy()">
+  <h3>{{editing()?'Editar aviso':'Nuevo aviso'}}</h3>
+  @if(editing();as a){<p>{{a.alumno}}</p>}@else{
+   <ion-item><ion-checkbox [checked]="selected().size===alumnos.length && alumnos.length>0" (ionChange)="todos($event.detail.checked)">Todos los hijos</ion-checkbox></ion-item>
+   @for(a of alumnos;track a.idmatricula){<ion-item><ion-checkbox [checked]="selected().has(a.idmatricula)" (ionChange)="seleccionar(a.idmatricula,$event.detail.checked)">{{a.alumno}}</ion-checkbox></ion-item>}
+  }
+  <ion-item><ion-input type="date" label="Fecha de salida" labelPlacement="stacked" formControlName="fecha" [min]="data()?.hoy"></ion-input></ion-item>
+  <ion-item><ion-textarea label="Aviso de la familia" labelPlacement="stacked" formControlName="nota" maxlength="1000" [counter]="true" [autoGrow]="true" placeholder="Horario estimado, circuito, brigada o punto de encuentro"></ion-textarea></ion-item>
+  <div class="actions"><ion-button fill="clear" type="button" (click)="ocultarFormulario()" [disabled]="busy()">Volver</ion-button><ion-button type="submit" [disabled]="busy() || form.invalid || !selected().size">{{editing()?'Guardar cambios':'Enviar aviso'}}</ion-button></div>
+ </fieldset></form>}
+ <div class="filters"><ion-input type="date" label="Desde" labelPlacement="stacked" [formControl]="desde"></ion-input><ion-input type="date" label="Hasta" labelPlacement="stacked" [formControl]="hasta"></ion-input><ion-button fill="outline" (click)="cargar()" [disabled]="busy()"><ion-icon slot="start" name="search-outline"></ion-icon>Consultar</ion-button></div>
+ @for(a of data()?.avisos;track a.idaviso){
+  <article><header><h3>{{a.alumno}}</h3><ion-badge [color]="a.estatus==='LEIDO'?'success':a.estatus==='CANCELADO'?'medium':'primary'">{{estado(a)}}</ion-badge></header>
+   <p class="meta">{{a.fecha}} · Folio {{a.idaviso}}</p><p class="note">{{a.nota}}</p>
+   <p class="meta">{{a.registradoPor}} · {{fechaTexto(a.fechaAlta)}}</p>
+   @if(a.estatus==='LEIDO'){<p class="meta">Leido: {{fechaTexto(a.fechaLectura)}} · Cambios bloqueados</p>}
+   @if(a.editable && a.estatus==='ENVIADO'){<div class="actions"><ion-button fill="clear" (click)="editar(a)" [disabled]="busy()"><ion-icon slot="start" name="create-outline"></ion-icon>Editar</ion-button><ion-button fill="clear" color="danger" (click)="cancelar(a)" [disabled]="busy()">Cancelar aviso</ion-button></div>}
+   <details><summary>Historial</summary>@for(h of a.historial;track h.version){<div class="history"><p>{{h.accion}} · {{fechaTexto(h.registrado)}} · {{h.actor}}</p><p class="meta">Fecha de salida: {{h.fecha}} · {{h.estatus}}</p><p>{{h.nota}}</p></div>}</details>
+  </article>
+ }@empty{ @if(!busy() && !error() && data()){<p>No hay avisos en este periodo.</p>} }
+ @if(busy()){<p role="status"><ion-spinner name="crescent"></ion-spinner> Procesando...</p>}
+ @if(data();as d){@if(d.avisos.length<d.total){<ion-button fill="clear" (click)="cargar(true)" [disabled]="busy()">Cargar mas</ion-button>}}
+</main></ion-content>
