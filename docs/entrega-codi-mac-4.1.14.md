@@ -79,4 +79,9 @@ boletas coincide con PSeclife. Advertencias SCSS/CommonJS no bloqueantes.
 - Archivo: C:\Users\secli\Downloads\appSeclife-4.1.14-20118.aab
 - Longitud: 45700503 bytes.
 - SHA256: FC86214410D468C388667C277AA3CA9FF51E998DCC4088467C4BA7665F5EC235.
-- Carga iniciada a pruebas internas; disponibilidad se registra al cierre.
+- Play Console confirma Disponible para testers internos el 2026-12-09,
+  11:05 CDMX: 4.1.14 (20118) - Avisos y notificaciones. Produccion sin cambios.
+- Google Play acepto el AAB con dos advertencias no bloqueantes: ausencia de
+  archivo de desofuscacion (minifyEnabled=false) y simbolos nativos de depuracion.
+- No hubo reduccion de dispositivos compatibles respecto de la version previa.
+- Commit de codigo/paquete: 33c878a. El cierre documental puede tener un commit posterior.
